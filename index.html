@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="vi" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Movie Discovery – Xem phim</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+/* ===== Tokens & Themes ===== */
+:root{
+  --bg:#f6f7fb; --surface:#fff; --text:#0b1020; --muted:#5a6473;
+  --primary:#7c3aed; --primary-2:#06b6d4; --border:rgba(0,0,0,.08);
+  --radius:16px; --shadow:0 8px 24px rgba(0,0,0,.08);
+}
+body.dark-mode{
+  --bg:#0b1020; --surface:#111827; --text:#e5e7eb; --muted:#9aa3b2;
+  --primary:#7c3aed; --primary-2:#22d3ee; --border:rgba(255,255,255,.12);
+  --shadow:0 10px 30px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(1000px 500px at 8% -10%, color-mix(in srgb, var(--primary) 25%, transparent), transparent 60%),
+    radial-gradient(900px 480px at 105% 0%, color-mix(in srgb, var(--primary-2) 20%, transparent), transparent 60%),
+    var(--bg);
+  min-height:100vh;
+}
+img{max-width:100%;display:block} a{color:inherit;text-decoration:none}
+
+/* ===== Header ===== */
+.app-header{position:sticky;top:0;z-index:40;backdrop-filter:blur(10px);
+  background:color-mix(in srgb,var(--surface) 60%, transparent);border-bottom:1px solid var(--border)}
+.header__inner{max-width:1200px;margin:0 auto;padding:12px 20px;
+  display:flex;align-items:center;gap:16px;justify-content:space-between}
+.logo{font-weight:800;letter-spacing:.3px}.logo span{color:var(--primary-2)}
+.searchbox{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;border:1px solid var(--border);
+  background:color-mix(in srgb,var(--surface) 80%, transparent);min-width:280px}
+.searchbox svg{width:20px;height:20px;opacity:.8}.searchbox input{border:0;outline:0;background:transparent;color:var(--text);width:100%}
+.theme-toggle{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.theme-toggle input{display:none}.theme-toggle .track{width:56px;height:28px;border-radius:999px;position:relative;background:color-mix(in srgb,var(--text) 20%, transparent)}
+.theme-toggle .thumb{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);box-shadow: var(--shadow);transition:transform .25s}
+.theme-toggle input:checked + .track .thumb{transform:translateX(28px)} .theme-toggle .label{font-weight:600;opacity:.9}
+
+/* ===== Layout ===== */
+.layout{max-width:1200px;margin:20px auto;padding:0 20px;display:grid;gap:20px;grid-template-columns:280px 1fr}
+.sidebar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow: var(--shadow);align-self:start}
+.filter-title{margin:0 0 10px;font-size:18px}
+.filter-block{margin-bottom:16px}
+.search-input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.search-input::placeholder{color:var(--muted)}
+.genre-list{display:grid;grid-template-columns:1fr;gap:8px}
+.genre-item{display:flex;align-items:center;gap:10px}
+.genre-item input{width:18px;height:18px}
+.genre-item label{cursor:pointer}
+.hint{color:var(--muted);font-size:12px}
+
+/* ===== Content & Cards ===== */
+.content{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow: var(--shadow)}
+.hero{position:relative;overflow:hidden;border-radius:14px;
+  background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.35)),url('https://iguov8nhvyobj.vcdn.cloud/media/catalog/product/cache/1/image/c5f0a1eff4c394a251036189ccddaacd/4/7/470wx700h_2.jpg') center/cover no-repeat;
+  min-height:260px;display:flex;align-items:flex-end;padding:20px;margin-bottom:16px}
+.hero__text{max-width:700px}.hero__text h1{margin:0 0 6px;font-size:clamp(24px,4vw,48px)}.hero__text p{margin:0 0 10px;color:#deefff;opacity:.92}
+.pill{display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:999px;margin-right:8px;font-weight:700}
+.content__head{margin:12px 0 8px}.content__head h2{margin:0}
+.movie-grid{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:color-mix(in srgb,var(--surface) 75%, transparent);border:1px solid var(--border);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s, box-shadow .15s}
+.card:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 14px 28px rgba(0,0,0,.18)}
+.card__poster{width:100%;aspect-ratio:2/3;object-fit:cover;background:#0002}
+.card__body{padding:10px 12px}.card__title{margin:0 0 4px;font-size:16px;font-weight:800;line-height:1.35}.card__meta{margin:0;color:var(--muted);font-size:14px}
+.empty{text-align:center;color:var(--muted);margin:12px 0 6px}
+
+/* ===== Modal ===== */
+.modal{
+  position: fixed; inset: 0; z-index: 60; display: none;
+  background: rgba(0,0,0,.55); align-items: center; justify-content: center;
+}
+.modal.open{ display:flex; }
+.modal__dialog{
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px; width: min(92vw, 900px);
+  box-shadow: var(--shadow);
+}
+.modal__close{
+  border:none; background:transparent; color: var(--text);
+  font-size: 28px; line-height: 1; cursor: pointer; float: right;
+}
+.modal__body{
+  display:grid; gap: 16px; grid-template-columns: 280px 1fr; align-items: start;
+}
+.modal__poster img{ width:100%; border-radius: 12px; }
+.modal__info h3{ margin: 6px 0; font-size: 24px; }
+.meta{ color: var(--muted); margin: 0 0 8px; }
+.plot{ margin-top: 4px; }
+.credits{ margin: 6px 0 0; }
+
+/* ===== Responsive ===== */
+@media (max-width:1024px){.movie-grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:768px){
+  .layout{grid-template-columns:1fr}
+  .movie-grid{grid-template-columns:repeat(2,1fr)}
+  .searchbox{min-width:200px}
+  .modal__body{ grid-template-columns: 1fr; }
+}
+@media (max-width:480px){.movie-grid{grid-template-columns:1fr}}
+
+/* ===== Site Footer ===== */
+.site-footer{
+  border-top:1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  padding: 36px 16px 44px;
+  color: var(--text);
+  text-align:center;
+}
+.footer-announcement{ margin-bottom: 18px; }
+.site-footer .badge{
+  display:inline-flex; align-items:center; gap:10px;
+  padding: 8px 16px; border-radius:999px; font-weight:800;
+  background:#991b1b; color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.15);
+}
+
+.footer-brand{ display:flex; align-items:center; justify-content:center; gap:14px; margin: 12px 0 18px; }
+.footer-brand .brand-mark{ width:64px; height:64px; color:#f9d97a; }
+.footer-brand .brand-text .name{ font-size:32px; font-weight:800; letter-spacing:.3px; }
+.footer-brand .brand-text .tagline{ color: var(--muted); font-size:16px; margin-top:2px; }
+
+.footer-social{ list-style:none; padding:0; margin: 12px 0 18px; display:flex; gap:14px; justify-content:center; }
+.footer-social .btn-ico{
+  display:grid; place-items:center; width:56px; height:56px; border-radius:999px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border:1px solid var(--border);
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.footer-social .btn-ico:hover{ transform: translateY(-3px); background: color-mix(in srgb, var(--text) 12%, transparent); box-shadow: 0 10px 20px rgba(0,0,0,.15); }
+.footer-social svg{ width:22px; height:22px; color: var(--text); opacity:.9; }
+
+.footer-links{ display:flex; gap:26px; justify-content:center; flex-wrap:wrap; margin: 14px 0; }
+.footer-links a{ color: var(--text); opacity:.9; font-weight:600; }
+.footer-links a:hover{ opacity:1; text-decoration: underline; }
+.footer-links.sub a{ color: var(--muted); font-weight:600; }
+
+.footer-desc{
+  max-width: 950px; margin: 12px auto 10px;
+  color: var(--muted); line-height:1.7;
+}
+.footer-copy{ color: var(--muted); margin-top: 8px; }
+
+/* Responsive */
+@media (max-width: 480px){
+  .footer-brand .brand-mark{ width:52px; height:52px; }
+  .footer-brand .brand-text .name{ font-size:26px; }
+  .footer-social .btn-ico{ width:48px; height:48px; }
+}
+/* ===== Comments ===== */
+.comments{ padding:22px 16px 28px; }
+.comments__inner{
+  max-width:1200px; margin:0 auto; background:var(--surface);
+  border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px; box-shadow:var(--shadow);
+}
+.comments__title{ margin:0 0 10px; }
+.c-form{ display:grid; gap:10px; margin:10px 0 12px; }
+.c-form input, .c-form textarea{
+  background:var(--surface); color:var(--text);
+  border:1px solid var(--border); border-radius:10px; padding:10px 12px;
+}
+.c-form textarea{ min-height:96px; resize:vertical; }
+.c-form__actions{ display:flex; justify-content:flex-end; }
+
+.c-toolbar{
+  display:flex; align-items:center; gap:8px; justify-content:flex-end;
+  margin:6px 0 10px;
+}
+.c-list{ list-style:none; padding:0; margin:0; display:grid; gap:12px; }
+.c-item{
+  display:grid; grid-template-columns:40px 1fr; gap:12px;
+  padding:12px; border:1px solid var(--border); border-radius:12px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+.c-avatar{
+  width:40px; height:40px; border-radius:50%;
+  display:grid; place-items:center; font-weight:800;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.c-head{ display:flex; align-items:center; gap:8px; }
+.c-name{ font-weight:700; margin:0; }
+.c-time{ color:var(--muted); font-size:12px; }
+.c-text{ margin:4px 0 0; white-space:pre-wrap; }
+
+.c-morewrap{ display:flex; justify-content:center; margin-top:10px; }
+
+/* Nút sử dụng lại hệ màu của site */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  color:#0b1020; padding:10px 16px; font-weight:800; border-radius:999px;
+  border:none; cursor:pointer; transition:transform .15s ease, filter .2s ease;
+}
+.btn:hover{ transform:translateY(-2px); filter:brightness(.95); }
+.btn-outline{
+  background: transparent; color: var(--text);
+  border:1px solid var(--border);
+}
+.btn-outline:hover{ background: color-mix(in srgb, var(--text) 10%, transparent); }
+
+@media (max-width:480px){
+  .c-toolbar{ justify-content:stretch; }
+}
+
+  </style>
+</head>
+<body class="dark-mode">
+
+  <!-- ===== Header ===== -->
+  <header class="app-header">
+    <div class="header__inner">
+      <a href="#" class="logo">🎬 CatTuong<span>Movie</span></a>
+
+      <div class="searchbox" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79L20 21.5 21.5 20 15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input id="topSearch" type="search" placeholder="Tìm kiếm phim..." aria-label="Tìm kiếm phim" />
+      </div>
+
+      <!-- Toggle Light/Dark -->
+      <label class="theme-toggle" title="Đổi chế độ sáng/tối">
+        <input id="themeSwitch" type="checkbox" aria-label="Toggle dark mode" checked>
+        <span class="track"><span class="thumb"></span></span>
+        <span class="label">Dark</span>
+      </label>
+    </div>
+  </header>
+
+  <!-- ===== Main Layout (Grid: Sidebar + Content) ===== -->
+  <main class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <section class="filter-block">
+        <h2 class="filter-title">Tìm kiếm</h2>
+        <input id="sideSearch" class="search-input" type="text" placeholder="Nhập tên phim..." autocomplete="off">
+        <small class="hint">Debounce 400ms • kết hợp với thể loại</small>
+      </section>
+
+      <section class="filter-block">
+        <h2 class="filter-title">Thể loại</h2>
+        <div id="genreList" class="genre-list"><!-- JS sẽ sinh checkbox --></div>
+      </section>
+    </aside>
+
+    <!-- Content -->
+    <section class="content">
+      <div class="hero">
+        <div class="hero__text">
+          <h1>GA TỬ THẦN</h1>
+          <p>Khám phá thế giới ly kỳ của Ghost Train. Hành trình rùng rợn, hồi hộp đến nghẹt thở.</p>
+          <div class="hero__meta">
+            <span class="pill">T18</span>
+            <span class="pill">2025</span>
+            <span class="pill">1h 35m</span>
+          </div>
+        </div>
+        <div class="hero__art" aria-hidden="true"></div>
+      </div>
+
+      <header class="content__head">
+        <h2>Phim nổi bật</h2>
+      </header>
+
+      <div id="movieGrid" class="movie-grid" aria-live="polite" aria-busy="false"></div>
+      <div id="emptyState" class="empty" hidden>Không tìm thấy phim phù hợp. Hãy thử đổi từ khóa/bộ lọc.</div>
+    </section>
+  </main>
+
+  <!-- ===== Modal chi tiết phim ===== -->
+  <div id="movieModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal__dialog" role="document">
+      <button class="modal__close" aria-label="Đóng">&times;</button>
+      <div class="modal__body">
+        <div class="modal__poster">
+          <img id="modalPoster" src="" alt="Poster phim" loading="lazy">
+        </div>
+        <div class="modal__info">
+          <h3 id="modalTitle"></h3>
+          <p class="meta"><span id="modalYear"></span> • <span id="modalGenres"></span></p>
+          <p id="modalPlot" class="plot"></p>
+          <p class="credits"><strong>Đạo diễn:</strong> <span id="modalDirector"></span></p>
+          <p class="credits"><strong>Diễn viên:</strong> <span id="modalCast"></span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+<!-- ==== COMMENTS (đặt trước footer) ==== -->
+<section id="comments" class="comments">
+    <div class="comments__inner">
+      <h2 class="comments__title">Bình luận · <span id="c-count">0</span></h2>
+  
+      <form id="c-form" class="c-form" autocomplete="off">
+        <input id="c-name" type="text" maxlength="40" placeholder="Tên của bạn *" required>
+        <textarea id="c-text" maxlength="1000" placeholder="Viết bình luận của bạn *" required></textarea>
+        <div class="c-form__actions">
+          <button type="submit" class="btn">Gửi bình luận</button>
+        </div>
+      </form>
+  
+      <div class="c-toolbar">
+        <label for="c-sort">Sắp xếp</label>
+        <select id="c-sort">
+          <option value="new" selected>Mới nhất</option>
+          <option value="old">Cũ nhất</option>
+        </select>
+      </div>
+  
+      <ul id="c-list" class="c-list" aria-live="polite"></ul>
+  
+      <div class="c-morewrap">
+        <button id="c-more" class="btn btn-outline" hidden>Tải thêm 10 bình luận</button>
+      </div>
+    </div>
+  </section>
+  
+  <footer class="site-footer">
+    <div class="footer-announcement">
+      <span class="badge">⭐ Hoàng Sa &amp; Trường Sa là của Việt Nam!</span>
+    </div>
+  
+    <div class="footer-brand">
+      <!-- logo mini -->
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="2"/>
+        <polygon points="20,16 34,24 20,32" fill="currentColor"/>
+        <path d="M12 36c3 3 8 5 12 5s9-2 12-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-text">
+        <div class="name">CatTuongPhim</div>
+        <div class="tagline">Phim hay cả rổ</div>
+      </div>
+    </div>
+  
+    <ul class="footer-social" aria-label="Mạng xã hội">
+      <li><a href="#" aria-label="Telegram" class="btn-ico">
+        <!-- telegram -->
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M9.4 16.6l-.4 3.8c.6 0 .9-.3 1.2-.6l2.8-2.7 5.8 4.2c1 .6 1.7.3 2-.9l3.6-16.7c.3-1.2-.4-1.7-1.4-1.4L1.7 10.3c-1.2.3-1.2 1-.2 1.3l6.8 2.1 15.7-9.9L9.4 16.6z"/></svg>
+      </a></li>
+      <li><a href="#" aria-label="Discord" class="btn-ico">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 4a19 19 0 00-4.9-1.5l-.2.4A17 17 0 0012 3c-1 0-2 0-2.9.2l-.2-.3A19 19 0 004 4C2 7 1 10 1 13c0 0 2 3 7 3a4 4 0 001.3-.1l.9-1.7a6 6 0 01-1.5-.7c1.5.7 3 .7 4.5 0-.5.3-1 .5-1.5.7l.9 1.7a4 4 0 001.4.1c5 0 7-3 7-3 0-3-1-6-3-9zM8.7 12c-.7 0-1.3-.7-1.3-1.5S8 9 8.7 9s1.3.7 1.3 1.5S9.4 12 8.7 12zm6.6 0c-.7 0-1.3-.7-1.3-1.5S14.6 9 15.3 9s1.3.7 1.3 1.5s-.6 1.5-1.3 1.5z"/></svg>
+      </a></li>
+      <li><a href="#" aria-label="X" class="btn-ico">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h4.6l6 7.5L18.5 3H21l-7.6 9.5L21 21h-4.6l-6-7.5L5.5 21H3l7.6-9.5L3 3z"/></svg>
+      </a></li>
+      <li><a href="#" aria-label="Facebook" class="btn-ico">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 22v-8h3l1-4h-4V7c0-1.2.4-2 2-2h2V1h-3c-3.1 0-5 1.9-5 5v3H6v4h3v8h4z"/></svg>
+      </a></li>
+      <li><a href="#" aria-label="TikTok" class="btn-ico">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 3h3a5 5 0 004 4v3a8 8 0 01-4-1.3V16a6 6 0 11-6-6c.3 0 .7 0 1 .1V13a2 2 0 10-2 2 2 2 0 002-2V3z"/></svg>
+      </a></li>
+      <li><a href="#" aria-label="YouTube" class="btn-ico">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M23 7a4 4 0 00-3-3c-2-.6-10-.6-10-.6S2 3.4 0 4a4 4 0 00-3 3 41 41 0 000 10 4 4 0 003 3c2 .6 10 .6 10 .6s8 0 10-.6a4 4 0 003-3 41 41 0 000-10zM9 15V9l6 3-6 3z"/></svg>
+      </a></li>
+      <li><a href="#" aria-label="Instagram" class="btn-ico">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v10a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H7zm5 3a5 5 0 110 10 5 5 0 010-10zm6.5-.8a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z"/></svg>
+      </a></li>
+    </ul>
+  
+    <nav class="footer-links">
+      <a href="#">Hỏi–Đáp</a>
+      <a href="#">Chính sách bảo mật</a>
+      <a href="#">Điều khoản sử dụng</a>
+      <a href="#">Giới thiệu</a>
+      <a href="#">Liên hệ</a>
+    </nav>
+  
+    <nav class="footer-links sub">
+      <a href="#">Dongphim</a>
+      <a href="#">Ghienphim</a>
+      <a href="#">Motphim</a>
+      <a href="#">Subnhanh</a>
+    </nav>
+  
+    <p class="footer-desc">
+      CatTuongPhim – Trang xem phim online chất lượng cao miễn phí Vietsub, thuyết minh, lồng tiếng full HD.
+      Kho phim mới khổng lồ: phim chiếu rạp, phim bộ, phim lẻ từ nhiều quốc gia và đa dạng thể loại.
+      Khám phá nền tảng phim trực tuyến hay nhất 2024–2025 chất lượng 4K!
+    </p>
+  
+    <p class="footer-copy">© <span id="year"></span> RoPhim</p>
+  </footer>
+  
+
+  <!-- JS -->
+  <script>
+/* ===== Theme toggle + year ===== */
+const THEME_KEY = 'movie_theme';
+const themeSwitch = document.getElementById('themeSwitch');
+const saved = localStorage.getItem(THEME_KEY);
+if (saved === 'light') { document.body.classList.remove('dark-mode'); themeSwitch.checked = false; }
+if (saved === 'dark')  { document.body.classList.add('dark-mode');  themeSwitch.checked = true;  }
+themeSwitch.addEventListener('change', () => {
+  const isDark = themeSwitch.checked;
+  document.body.classList.toggle('dark-mode', isDark);
+  localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+});
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* ===== Movie data (có plot, director, cast) ===== */
+const movies = [
+  {
+    id:'tt0816692',
+    title:'Interstellar',
+    year:2014,
+    genres:['Sci-Fi','Adventure','Drama'],
+    poster:'https://m.media-amazon.com/images/I/91kFYg4fX3L._AC_UF894,1000_QL80_.jpg',
+    director:'Christopher Nolan',
+    cast:['Matthew McConaughey','Anne Hathaway','Jessica Chastain'],
+    plot:'Một nhóm phi hành gia xuyên qua hố đen để tìm hành tinh mới cho nhân loại.'
+  },
+  {
+    id:'tt4154796',
+    title:'Avengers: Endgame',
+    year:2019,
+    genres:['Action','Sci-Fi','Adventure'],
+    poster:'https://m.media-amazon.com/images/I/71niXI3lxlL._AC_UF894,1000_QL80_.jpg',
+    director:'Anthony Russo, Joe Russo',
+    cast:['Robert Downey Jr.','Chris Evans','Scarlett Johansson'],
+    plot:'Các Avengers tập hợp lần cuối để đảo ngược hậu quả cú búng tay của Thanos.'
+  },
+  {
+    id:'tt1375666',
+    title:'Inception',
+    year:2010,
+    genres:['Action','Sci-Fi','Thriller'],
+    poster:'https://play-lh.googleusercontent.com/buKf27Hxendp3tLNpNtP3E-amP0o4yYV-SGKyS2u-Y3GdGRTyfNCIT5WAVs2OudOz6so5K1jtYdAUKI9nw8',
+    director:'Christopher Nolan',
+    cast:['Leonardo DiCaprio','Joseph Gordon-Levitt','Elliot Page'],
+    plot:'Một đạo chích xâm nhập giấc mơ để gieo ý tưởng vào tâm trí mục tiêu.'
+  },
+  {
+    id:'tt7286456',
+    title:'Joker',
+    year:2019,
+    genres:['Crime','Drama','Thriller'],
+    poster:'https://upload.wikimedia.org/wikipedia/vi/9/90/Joker_%28phim_2019%29_poster.jpg',
+    director:'Todd Phillips',
+    cast:['Joaquin Phoenix','Robert De Niro','Zazie Beetz'],
+    plot:'Arthur Fleck dần biến đổi thành Joker trong bối cảnh Gotham hỗn loạn.'
+  },
+  {
+    id:'tt4633694',
+    title:'Spider-Man: Into the Spider-Verse',
+    year:2018,
+    genres:['Animation','Action','Adventure'],
+    poster:'https://m.media-amazon.com/images/M/MV5BMjMwNDkxMTgzOF5BMl5BanBnXkFtZTgwNTkwNTQ3NjM@._V1_FMjpg_UX1000_.jpg',
+    director:'Persichetti, Ramsey, Rothman',
+    cast:['Shameik Moore','Jake Johnson','Hailee Steinfeld'],
+    plot:'Miles Morales trở thành Spider-Man và gặp gỡ các Spider từ đa vũ trụ.'
+  },
+  {
+    id:'tt0111161',
+    title:'The Shawshank Redemption',
+    year:1994,
+    genres:['Drama'],
+    poster:'https://www.moxiecinema.com/uploads/films/_cover/The-Shawshank-Redemption-still.jpg',
+    director:'Frank Darabont',
+    cast:['Tim Robbins','Morgan Freeman'],
+    plot:'Hi vọng và tình bạn nảy nở trong nhà tù Shawshank khắc nghiệt.'
+  },
+  {
+    id:'tt0109830',
+    title:'Forrest Gump',
+    year:1994,
+    genres:['Drama','Romance'],
+    poster:'https://play-lh.googleusercontent.com/aM6tZbxxgOk0A0kFHS3VxiBpsMpF1-Yl7hOSmoTcZ8qlnoIV8wWt3sSTVNospBn3kmwcRA',
+    director:'Robert Zemeckis',
+    cast:['Tom Hanks','Robin Wright'],
+    plot:'Cuộc đời phi thường của Forrest Gump qua nhiều biến cố lịch sử Mỹ.'
+  },
+  {
+    id:'tt0120737',
+    title:'The Lord of the Rings: The Fellowship of the Ring',
+    year:2001,
+    genres:['Adventure','Fantasy'],
+    poster:'https://upload.wikimedia.org/wikipedia/en/f/fb/Lord_Rings_Fellowship_Ring.jpg',
+    director:'Peter Jackson',
+    cast:['Elijah Wood','Ian McKellen','Viggo Mortensen'],
+    plot:'Frodo và đồng đội khởi hành tiêu diệt Chiếc Nhẫn Chúa.'
+  },
+  {
+    id:'tt6751668',
+    title:'Parasite',
+    year:2019,
+    genres:['Thriller','Drama'],
+    poster:'https://upload.wikimedia.org/wikipedia/vi/c/cc/Poster_phim_Parasite_2019.jpg',
+    director:'Bong Joon-ho',
+    cast:['Song Kang-ho','Choi Woo-shik','Park So-dam'],
+    plot:'Hai gia đình khác tầng lớp cuốn vào bi kịch châm biếm xã hội.'
+  },
+  {
+    id:'tt0088763',
+    title:'Back to the Future',
+    year:1985,
+    genres:['Adventure','Comedy','Sci-Fi'],
+    poster:'https://m.media-amazon.com/images/M/MV5BZmM3ZjE0NzctNjBiOC00MDZmLTgzMTUtNGVlOWFlOTNiZDJiXkEyXkFqcGc@._V1_.jpg',
+    director:'Robert Zemeckis',
+    cast:['Michael J. Fox','Christopher Lloyd'],
+    plot:'Marty McFly vô tình quay về quá khứ và phải sửa sai để tồn tại.'
+  },
+];
+
+/* ===== DOM ===== */
+const movieGrid   = document.getElementById('movieGrid');
+const emptyState  = document.getElementById('emptyState');
+const genreListEl = document.getElementById('genreList');
+const sideSearch  = document.getElementById('sideSearch');
+const topSearch   = document.getElementById('topSearch');
+
+/* Modal refs */
+const modal = document.getElementById('movieModal');
+const modalClose = modal.querySelector('.modal__close');
+const modalPoster = document.getElementById('modalPoster');
+const modalTitle  = document.getElementById('modalTitle');
+const modalYear   = document.getElementById('modalYear');
+const modalGenres = document.getElementById('modalGenres');
+const modalPlot   = document.getElementById('modalPlot');
+const modalDirector = document.getElementById('modalDirector');
+const modalCast   = document.getElementById('modalCast');
+
+/* ===== Helpers ===== */
+const create = (tag, cls) => { const el = document.createElement(tag); if (cls) el.className = cls; return el; };
+const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function debounce(fn, wait=400){ let t; return (...args)=>{ clearTimeout(t); t = setTimeout(()=>fn(...args), wait); }; }
+
+/* ===== Genres (auto) ===== */
+const allGenres = Array.from(new Set(movies.flatMap(m => m.genres))).sort();
+function buildGenreFilters(){
+  genreListEl.innerHTML = '';
+  allGenres.forEach(g => {
+    const id = `g-${g.replace(/\s+/g,'-')}`;
+    const row = create('div','genre-item');
+    row.innerHTML = `
+      <input type="checkbox" id="${id}" value="${g}" name="genres">
+      <label for="${id}">${g}</label>
+    `;
+    genreListEl.appendChild(row);
+  });
+}
+
+/* ===== Render Cards ===== */
+function card(movie){
+  const el = create('article','card');
+  el.dataset.id = movie.id; /* để mở modal theo id */
+  el.innerHTML = `
+    <img class="card__poster" src="${movie.poster}" alt="Poster ${movie.title}" loading="lazy">
+    <div class="card__body">
+      <h3 class="card__title">${movie.title}</h3>
+      <p class="card__meta">${movie.year} • ${movie.genres.join(', ')}</p>
+    </div>
+  `;
+  return el;
+}
+function renderMovies(list){
+  movieGrid.setAttribute('aria-busy','true');
+  movieGrid.innerHTML = '';
+  if (!list.length){ emptyState.hidden = false; movieGrid.setAttribute('aria-busy','false'); return; }
+  emptyState.hidden = true;
+  const frag = document.createDocumentFragment();
+  list.forEach(m => frag.appendChild(card(m)));
+  movieGrid.appendChild(frag);
+  movieGrid.setAttribute('aria-busy','false');
+}
+
+/* ===== Filters (search + genres combined) ===== */
+let selected = new Set();
+let term = '';
+
+function applyFilters(){
+  const t = normalize(term);
+  const byGenre = m => (selected.size === 0) || m.genres.some(g => selected.has(g));
+  const byText  = m => !t || normalize(m.title).includes(t);
+  const out = movies.filter(m => byGenre(m) && byText(m));
+  renderMovies(out);
+}
+
+function bindGenreEvents(){
+  genreListEl.querySelectorAll('input[name="genres"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      if (cb.checked) selected.add(cb.value); else selected.delete(cb.value);
+      applyFilters();
+    });
+  });
+}
+
+const onSearch = debounce(e => { term = e.target.value || ''; applyFilters(); }, 400);
+
+/* ===== Modal logic ===== */
+function openModal(movie){
+  modalPoster.src = movie.poster;
+  modalTitle.textContent = movie.title;
+  modalYear.textContent = movie.year;
+  modalGenres.textContent = movie.genres.join(', ');
+  modalPlot.textContent = movie.plot || 'Đang cập nhật mô tả.';
+  modalDirector.textContent = movie.director || '—';
+  modalCast.textContent = (movie.cast && movie.cast.join(', ')) || '—';
+
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden','false');
+}
+function closeModal(){
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden','true');
+}
+modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+modalClose.addEventListener('click', closeModal);
+document.addEventListener('keydown', (e)=>{ if (e.key === 'Escape') closeModal(); });
+
+/* Delegate click từ grid -> card -> mở modal */
+movieGrid.addEventListener('click', (e)=>{
+  const cardEl = e.target.closest('.card');
+  if (!cardEl) return;
+  const id = cardEl.dataset.id;
+  const movie = movies.find(m => m.id === id);
+  if (movie) openModal(movie);
+});
+
+/* ===== Init ===== */
+(function init(){
+  buildGenreFilters();
+  bindGenreEvents();
+  if (sideSearch) sideSearch.addEventListener('input', onSearch);
+  if (topSearch)  topSearch.addEventListener('input', onSearch);
+  renderMovies(movies);
+})();
+// ===== Comments widget (localStorage) =====
+const C_KEY = 'movie_comments_v1';
+
+function loadComments(){
+  try { return JSON.parse(localStorage.getItem(C_KEY)) || []; }
+  catch { return []; }
+}
+function saveComments(list){ localStorage.setItem(C_KEY, JSON.stringify(list)); }
+
+const cForm = document.getElementById('c-form');
+const cName = document.getElementById('c-name');
+const cText = document.getElementById('c-text');
+const cList = document.getElementById('c-list');
+const cCount = document.getElementById('c-count');
+const cSort  = document.getElementById('c-sort');
+const cMore  = document.getElementById('c-more');
+
+let comments = loadComments();
+let limit = 10; // hiển thị từng trang 10 bình luận
+
+function initials(name){
+  const p = name.trim().split(/\s+/);
+  return (p[0]?.[0] || '') + (p[1]?.[0] || '');
+}
+function fmtTime(ts){
+  const d = new Date(ts);
+  return d.toLocaleString('vi-VN', { hour12:false });
+}
+function renderComments(){
+  cCount.textContent = comments.length.toLocaleString('vi-VN');
+  const sorted = [...comments].sort((a,b)=> cSort.value==='new' ? b.ts - a.ts : a.ts - b.ts);
+  const slice = sorted.slice(0, limit);
+
+  cList.innerHTML = '';
+  slice.forEach(cm=>{
+    const li = document.createElement('li');
+    li.className = 'c-item';
+    li.innerHTML = `
+      <div class="c-avatar">${initials(cm.name).toUpperCase() || '🙂'}</div>
+      <div>
+        <div class="c-head">
+          <p class="c-name">${cm.name}</p>
+          <span class="c-time">${fmtTime(cm.ts)}</span>
+        </div>
+        <p class="c-text">${cm.text}</p>
+      </div>`;
+    cList.appendChild(li);
+  });
+
+  // nút "Tải thêm 10 bình luận"
+  cMore.hidden = limit >= comments.length;
+}
+renderComments();
+
+cForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const name = cName.value.trim();
+  const text = cText.value.trim();
+  if (!name || !text) return;
+
+  const entry = { id: crypto.randomUUID?.() || String(Date.now()), name, text, ts: Date.now() };
+  comments.unshift(entry); // mới nhất lên đầu
+  saveComments(comments);
+
+  // reset form & render lại
+  cForm.reset();
+  limit = Math.max(10, limit); // giữ ngưỡng hiện tại
+  renderComments();
+});
+
+cSort.addEventListener('change', renderComments);
+cMore.addEventListener('click', ()=>{ limit += 10; renderComments(); });
+
+  </script>
+</body>
+</html>
